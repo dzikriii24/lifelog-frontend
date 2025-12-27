@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = 'https://lifelog-backend-07v9.onrender.com/api';
 
 // Generic fetch function dengan error handling lebih baik
 // Generic fetch function dengan token
@@ -17,7 +17,7 @@ function showLoading(show = true) {
 
 
 async function fetchAPI(endpoint, options = {}) {
-    const url = `http://localhost:3000/api${endpoint}`;
+    const url = `https://lifelog-backend-07v9.onrender.com/api${endpoint}`;
     
     const defaultOptions = {
         headers: {

@@ -1,7 +1,7 @@
 // Auth API functions
 const AuthAPI = {
     register: async (userData) => {
-        const response = await fetch('http://localhost:3000/api/auth/register', {
+        const response = await fetch('https://lifelog-backend-07v9.onrender.com/api/auth/register', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -15,7 +15,7 @@ const AuthAPI = {
     },
     
     login: async (credentials) => {
-        const response = await fetch('http://localhost:3000/api/auth/login', {
+        const response = await fetch('https://lifelog-backend-07v9.onrender.com/api/auth/login', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -32,7 +32,7 @@ const AuthAPI = {
         const token = localStorage.getItem('token');
         if (!token) return null;
         
-        const response = await fetch('http://localhost:3000/api/auth/profile', {
+        const response = await fetch('https://lifelog-backend-07v9.onrender.com/api/auth/profile', {
             headers: {
                 'Authorization': `Bearer ${token}`
             }
@@ -53,7 +53,7 @@ const AuthAPI = {
         if (!token) return { success: false };
         
         try {
-            const response = await fetch('http://localhost:3000/api/check-auth', {
+            const response = await fetch('https://lifelog-backend-07v9.onrender.com/api/check-auth', {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
