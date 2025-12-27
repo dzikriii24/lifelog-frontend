@@ -283,6 +283,7 @@ function setupEventListeners() {
 }
 
 // Switch between tabs
+// Switch between tabs
 function switchTab(tabId) {
     // Update active tab
     document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -291,22 +292,28 @@ function switchTab(tabId) {
             tab.classList.add('active');
         }
     });
-
+    
     // Show active tab content
     document.querySelectorAll('.tab-content').forEach(content => {
         content.classList.remove('active');
     });
-
+    
     const activeTab = document.getElementById(`${tabId}-tab`);
     if (activeTab) {
         activeTab.classList.add('active');
     }
-
+    
     // Load data for specific tabs
     if (tabId === 'activities') {
         loadActivitiesHistory();
     } else if (tabId === 'analytics') {
-        loadAnalytics();
+        loadAnalytics();  // This will load real analytics data
+    } else if (tabId === 'profile') {
+        // Update profile with latest stats
+        const activities = JSON.parse(localStorage.getItem('user_activities') || '[]');
+        if (activities.length > 0) {
+            updateAnalyticsData(activities);
+        }
     }
 }
 
@@ -431,6 +438,7 @@ function initCharts() {
 }
 
 // Load dashboard data
+// Load dashboard data
 async function loadDashboardData() {
     try {
         // Load summary data
@@ -438,18 +446,107 @@ async function loadDashboardData() {
         if (summary && summary.success) {
             updateDashboardStats(summary.data);
         }
-
+        
         // Load today's activities
         const activities = await ActivityAPI.getAll();
         if (activities && activities.success) {
+            // Cache activities in localStorage for offline use
+            localStorage.setItem('user_activities', JSON.stringify(activities.data));
+            
             updateActivitiesList(activities.data);
             updateCharts(activities.data);
+            updateAnalyticsData(activities.data); // Update analytics with real data
         }
-
+        
+        // Load analytics data
+        await loadAnalyticsData();
+        
     } catch (error) {
         console.error('Error loading dashboard data:', error);
         showToast('Failed to load dashboard data', 'error');
+        
+        // Try to use cached data
+        const cachedActivities = JSON.parse(localStorage.getItem('user_activities') || '[]');
+        if (cachedActivities.length > 0) {
+            updateActivitiesList(cachedActivities);
+            updateCharts(cachedActivities);
+            updateAnalyticsData(cachedActivities);
+        }
     }
+}
+
+// Update analytics with real data
+function updateAnalyticsData(activities) {
+    if (!activities || activities.length === 0) return;
+    
+    // Calculate real stats from activities
+    const today = new Date();
+    const oneWeekAgo = new Date(today);
+    oneWeekAgo.setDate(today.getDate() - 6);
+    
+    // This week's activities
+    const thisWeekActivities = activities.filter(a => {
+        const activityDate = new Date(a.activity_date || a.created_at);
+        return activityDate >= oneWeekAgo;
+    });
+    
+    // This month's activities
+    const oneMonthAgo = new Date(today);
+    oneMonthAgo.setMonth(today.getMonth() - 1);
+    const thisMonthActivities = activities.filter(a => {
+        const activityDate = new Date(a.activity_date || a.created_at);
+        return activityDate >= oneMonthAgo;
+    });
+    
+    // Average daily energy
+    const avgEnergy = activities.length > 0 
+        ? (activities.reduce((sum, a) => sum + (a.energy || 0), 0) / activities.length).toFixed(1)
+        : 0;
+    
+    // Productive days (days with 3+ activities)
+    const activitiesByDate = {};
+    activities.forEach(a => {
+        const date = a.activity_date || new Date(a.created_at).toISOString().split('T')[0];
+        activitiesByDate[date] = (activitiesByDate[date] || 0) + 1;
+    });
+    
+    const productiveDays = Object.values(activitiesByDate).filter(count => count >= 3).length;
+    const totalDaysTracked = Object.keys(activitiesByDate).length;
+    const productivePercentage = totalDaysTracked > 0 
+        ? Math.round((productiveDays / totalDaysTracked) * 100)
+        : 0;
+    
+    // Update UI with real data
+    const weeklyActivitiesEl = document.getElementById('weeklyActivities');
+    const monthlyActivitiesEl = document.getElementById('monthlyActivities');
+    const avgDailyEnergyEl = document.getElementById('avgDailyEnergy');
+    const productiveDaysEl = document.getElementById('productiveDays');
+    
+    if (weeklyActivitiesEl) weeklyActivitiesEl.textContent = `${thisWeekActivities.length} activities`;
+    if (monthlyActivitiesEl) monthlyActivitiesEl.textContent = `${thisMonthActivities.length} activities`;
+    if (avgDailyEnergyEl) avgDailyEnergyEl.textContent = `${avgEnergy}/5`;
+    if (productiveDaysEl) productiveDaysEl.textContent = `${productivePercentage}%`;
+    
+    // Update profile stats
+    updateProfileStats({
+        days_tracked: totalDaysTracked,
+        total_activities: activities.length,
+        avg_daily_activities: totalDaysTracked > 0 ? (activities.length / totalDaysTracked).toFixed(1) : 0,
+        streak_days: calculateCurrentStreak(activities)
+    });
+}
+
+// Update profile stats
+function updateProfileStats(stats) {
+    const totalActivitiesEl = document.getElementById('profileTotalActivities');
+    const daysTrackedEl = document.getElementById('profileDaysTracked');
+    const avgDailyEl = document.getElementById('profileAvgDaily');
+    const streakEl = document.getElementById('profileStreak');
+    
+    if (totalActivitiesEl) totalActivitiesEl.textContent = stats.total_activities || 0;
+    if (daysTrackedEl) daysTrackedEl.textContent = stats.days_tracked || 0;
+    if (avgDailyEl) avgDailyEl.textContent = stats.avg_daily_activities || 0;
+    if (streakEl) streakEl.textContent = `${stats.streak_days || 0} days`;
 }
 
 // Update dashboard stats
@@ -869,17 +966,18 @@ function updateActivitiesTable(activities) {
 }
 
 // Load analytics
+// Load analytics
 async function loadAnalytics() {
+    showLoading(true);
     try {
-        const activities = await ActivityAPI.getAll();
-        if (activities && activities.success) {
-            updateAnalytics(activities.data);
-        }
+        await loadAnalyticsData();
     } catch (error) {
         console.error('Error loading analytics:', error);
+        showToast('Failed to load analytics data', 'error');
+    } finally {
+        showLoading(false);
     }
 }
-
 // Update analytics
 function updateAnalytics(activities) {
     if (!activities || activities.length === 0) return;
@@ -985,6 +1083,283 @@ window.deleteActivity = async function (id) {
     }
 };
 
+async function loadAnalyticsData() {
+    try {
+        const response = await fetchAPI('/activities/analytics');
+        
+        if (response && response.success) {
+            updateAnalyticsCharts(response.data);
+            updateProfileStats(response.data.user_stats);
+        }
+    } catch (error) {
+        console.error('Error loading analytics:', error);
+        // Use fallback data if API fails
+        updateAnalyticsCharts(getFallbackAnalyticsData());
+    }
+}
+
+// Update analytics charts with real data
+function updateAnalyticsCharts(analyticsData) {
+    if (!analyticsData) return;
+    
+    // Update Weekly Mood Chart with real data
+    if (currentChart && analyticsData.weekly_mood) {
+        const moodData = analyticsData.weekly_mood.map(day => day.avg_energy);
+        const labels = analyticsData.weekly_mood.map(day => day.day);
+        
+        currentChart.data.labels = labels;
+        currentChart.data.datasets[0].data = moodData;
+        currentChart.update();
+        
+        // Update weekly average
+        const avgMood = moodData.length > 0 
+            ? (moodData.reduce((sum, val) => sum + val, 0) / moodData.length).toFixed(1)
+            : 0;
+        const avgMoodEl = document.getElementById('weeklyAvgMood');
+        if (avgMoodEl) avgMoodEl.textContent = avgMood;
+    }
+    
+    // Update Category Chart with real data
+    if (categoryChart && analyticsData.category_distribution) {
+        const categoryNames = {
+            'belajar': 'Study',
+            'kerja': 'Work',
+            'olahraga': 'Exercise',
+            'santai': 'Relax',
+            'lainnya': 'Other'
+        };
+        
+        const labels = analyticsData.category_distribution.map(item => 
+            categoryNames[item.category] || item.category
+        );
+        const data = analyticsData.category_distribution.map(item => item.count);
+        
+        categoryChart.data.labels = labels;
+        categoryChart.data.datasets[0].data = data;
+        categoryChart.update();
+        
+        // Update top category
+        const topCategoryEl = document.getElementById('topCategory');
+        if (topCategoryEl && analyticsData.category_distribution.length > 0) {
+            const top = analyticsData.category_distribution.reduce((a, b) => 
+                a.count > b.count ? a : b
+            );
+            topCategoryEl.textContent = categoryNames[top.category] || top.category;
+        }
+    }
+    
+    // Update Monthly Chart
+    if (monthlyChart && analyticsData.monthly_trend) {
+        const labels = analyticsData.monthly_trend.map(item => item.date);
+        const data = analyticsData.monthly_trend.map(item => item.count);
+        
+        monthlyChart.data.labels = labels;
+        monthlyChart.data.datasets[0].data = data;
+        monthlyChart.update();
+    }
+    
+    // Update Mood Distribution Chart
+    if (moodDistributionChart && analyticsData.mood_distribution) {
+        const moodLabels = {
+            'senang': 'Happy',
+            'netral': 'Neutral',
+            'capek': 'Tired',
+            'sedih': 'Sad',
+            'stres': 'Stressed'
+        };
+        
+        const labels = analyticsData.mood_distribution.map(item => 
+            moodLabels[item.mood] || item.mood
+        );
+        const data = analyticsData.mood_distribution.map(item => item.count);
+        
+        moodDistributionChart.data.labels = labels;
+        moodDistributionChart.data.datasets[0].data = data;
+        moodDistributionChart.update();
+    }
+    
+    // Update Peak Hours
+    const peakHoursEl = document.getElementById('peakHours');
+    if (peakHoursEl) {
+        if (analyticsData.peak_hours && analyticsData.peak_hours.length > 0) {
+            const topHour = analyticsData.peak_hours[0];
+            const hour12 = topHour.hour > 12 ? topHour.hour - 12 : topHour.hour;
+            const ampm = topHour.hour >= 12 ? 'PM' : 'AM';
+            
+            peakHoursEl.innerHTML = `
+                <div class="text-3xl font-bold text-blue-600 mb-2">${hour12} ${ampm}</div>
+                <p class="text-gray-600">${topHour.count} activities</p>
+            `;
+        } else {
+            peakHoursEl.innerHTML = `
+                <div class="text-3xl font-bold text-blue-600 mb-2">N/A</div>
+                <p class="text-gray-600">Not enough data</p>
+            `;
+        }
+    }
+    
+    // Update Most Productive Day
+    const productiveDayEl = document.getElementById('productiveDay');
+    if (productiveDayEl) {
+        if (analyticsData.productive_day) {
+            productiveDayEl.innerHTML = `
+                <div class="text-3xl font-bold text-green-600 mb-2">${analyticsData.productive_day.day}</div>
+                <p class="text-gray-600">${analyticsData.productive_day.count} activities</p>
+            `;
+        } else {
+            productiveDayEl.innerHTML = `
+                <div class="text-3xl font-bold text-green-600 mb-2">N/A</div>
+                <p class="text-gray-600">Not enough data</p>
+            `;
+        }
+    }
+    
+    // Update Weekly Summary
+    const weeklySummaryEl = document.getElementById('weeklySummary');
+    if (weeklySummaryEl && analyticsData.weekly_summary) {
+        weeklySummaryEl.innerHTML = `
+            <div class="text-3xl font-bold text-purple-600 mb-2">${analyticsData.weekly_summary.total_activities || 0}</div>
+            <p class="text-gray-600">Activities this week</p>
+            <p class="text-sm text-gray-500 mt-1">Avg energy: ${(analyticsData.weekly_summary.avg_energy || 0).toFixed(1)}/5</p>
+        `;
+    }
+}
+
+function getFallbackAnalyticsData() {
+    const activities = JSON.parse(localStorage.getItem('user_activities') || '[]');
+    
+    if (activities.length === 0) {
+        return {
+            weekly_mood: Array(7).fill(0).map((_, i) => ({ 
+                day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i],
+                avg_energy: 0,
+                count: 0
+            })),
+            category_distribution: [],
+            mood_distribution: [],
+            peak_hours: [],
+            productive_day: null,
+            weekly_summary: { total_activities: 0, avg_energy: 0 },
+            user_stats: {
+                days_tracked: 0,
+                total_activities: 0,
+                avg_daily_activities: 0,
+                streak_days: 0
+            }
+        };
+    }
+    
+    // Calculate real data from localStorage cache
+    return calculateAnalyticsFromActivities(activities);
+}
+
+function calculateAnalyticsFromActivities(activities) {
+    const now = new Date();
+    const oneWeekAgo = new Date(now);
+    oneWeekAgo.setDate(now.getDate() - 6);
+    
+    // Weekly mood data
+    const weeklyMood = Array(7).fill(0).map((_, i) => {
+        const day = new Date(oneWeekAgo);
+        day.setDate(oneWeekAgo.getDate() + i);
+        const dayStr = day.toISOString().split('T')[0];
+        
+        const dayActivities = activities.filter(a => 
+            a.activity_date === dayStr || 
+            new Date(a.created_at).toISOString().split('T')[0] === dayStr
+        );
+        
+        const avgEnergy = dayActivities.length > 0 
+            ? dayActivities.reduce((sum, a) => sum + (a.energy || 0), 0) / dayActivities.length
+            : 0;
+        
+        return {
+            day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day.getDay()],
+            avg_energy: avgEnergy,
+            count: dayActivities.length
+        };
+    });
+    
+    // Category distribution
+    const categoryCounts = {};
+    activities.forEach(activity => {
+        const cat = activity.category || 'lainnya';
+        categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+    });
+    
+    const categoryDistribution = Object.entries(categoryCounts).map(([category, count]) => ({
+        category: category,
+        count: count
+    }));
+    
+    // Mood distribution
+    const moodCounts = {};
+    activities.forEach(activity => {
+        const mood = activity.mood || 'netral';
+        moodCounts[mood] = (moodCounts[mood] || 0) + 1;
+    });
+    
+    const moodDistribution = Object.entries(moodCounts).map(([mood, count]) => ({
+        mood: mood,
+        count: count
+    }));
+    
+    // User stats
+    const uniqueDays = new Set(
+        activities.map(a => a.activity_date || new Date(a.created_at).toISOString().split('T')[0])
+    ).size;
+    
+    return {
+        weekly_mood: weeklyMood,
+        category_distribution: categoryDistribution,
+        mood_distribution: moodDistribution,
+        peak_hours: [],
+        productive_day: null,
+        weekly_summary: {
+            total_activities: activities.filter(a => {
+                const activityDate = a.activity_date || new Date(a.created_at).toISOString().split('T')[0];
+                return new Date(activityDate) >= oneWeekAgo;
+            }).length,
+            avg_energy: activities.length > 0 
+                ? activities.reduce((sum, a) => sum + (a.energy || 0), 0) / activities.length
+                : 0
+        },
+        user_stats: {
+            days_tracked: uniqueDays,
+            total_activities: activities.length,
+            avg_daily_activities: uniqueDays > 0 ? (activities.length / uniqueDays).toFixed(1) : 0,
+            streak_days: calculateCurrentStreak(activities)
+        }
+    };
+}
+
+// Calculate current streak
+function calculateCurrentStreak(activities) {
+    if (activities.length === 0) return 0;
+    
+    const today = new Date().toISOString().split('T')[0];
+    const dates = [...new Set(
+        activities.map(a => a.activity_date || new Date(a.created_at).toISOString().split('T')[0])
+    )].sort().reverse();
+    
+    let streak = 0;
+    let currentDate = new Date(today);
+    
+    for (let i = 0; i < dates.length; i++) {
+        const activityDate = new Date(dates[i]);
+        const diffDays = Math.floor((currentDate - activityDate) / (1000 * 60 * 60 * 24));
+        
+        if (diffDays === streak) {
+            streak++;
+        } else {
+            break;
+        }
+    }
+    
+    return streak;
+}
+
+
 // Toggle theme
 function toggleTheme() {
     const html = document.documentElement;
@@ -1062,4 +1437,24 @@ function showToast(message, type = 'success') {
             toast.classList.add('hidden');
         }, 300);
     }, 3000);
+}
+// Cache user activities for offline use
+function cacheUserActivities(activities) {
+    if (activities && activities.length > 0) {
+        localStorage.setItem('user_activities', JSON.stringify(activities));
+        localStorage.setItem('activities_last_updated', new Date().toISOString());
+    }
+}
+
+// Get cached activities with timestamp check
+function getCachedActivities() {
+    const lastUpdated = localStorage.getItem('activities_last_updated');
+    if (lastUpdated) {
+        const hoursSinceUpdate = (new Date() - new Date(lastUpdated)) / (1000 * 60 * 60);
+        // Return cached data if less than 1 hour old
+        if (hoursSinceUpdate < 1) {
+            return JSON.parse(localStorage.getItem('user_activities') || '[]');
+        }
+    }
+    return [];
 }

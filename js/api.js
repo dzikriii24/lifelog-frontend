@@ -69,11 +69,13 @@ async function fetchAPI(endpoint, options = {}) {
 
 // Activity API Functions
 // Activity API Functions
+// Activity API Functions
 const ActivityAPI = {
     getAll: async () => {
         try {
             return await fetchAPI('/activities');
         } catch (error) {
+            console.error('Error fetching activities:', error);
             return { success: false, data: [], message: error.message };
         }
     },
@@ -122,6 +124,7 @@ const ActivityAPI = {
         try {
             return await fetchAPI('/activities/summary');
         } catch (error) {
+            console.error('Error fetching summary:', error);
             return { 
                 success: false, 
                 data: {
@@ -130,6 +133,20 @@ const ActivityAPI = {
                     average_energy: 0,
                     recent_activities: []
                 }, 
+                message: error.message 
+            };
+        }
+    },
+    
+    // NEW: Get analytics data
+    getAnalytics: async () => {
+        try {
+            return await fetchAPI('/activities/analytics');
+        } catch (error) {
+            console.error('Error fetching analytics:', error);
+            return { 
+                success: false, 
+                data: null, 
                 message: error.message 
             };
         }
