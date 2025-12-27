@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - LifeLog</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#8b5cf6',
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideIn: {
+                            '0%': { transform: 'translateY(-10px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .radio-hidden {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .nav-tab {
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .nav-tab:hover {
+            color: #3b82f6;
+            border-bottom-color: #93c5fd;
+        }
+
+        .nav-tab.active {
+            color: #3b82f6;
+            border-bottom-color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Loading animation */
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Modal animation */
+        .modal-enter {
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Better scroll for modal */
+        .modal-content {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+
+        .modal-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .modal-content::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+
+        .modal-content::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .modal-content::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl flex flex-col items-center">
+            <div class="loading-spinner mb-4"></div>
+            <p class="font-bold text-gray-900">Loading Dashboard...</p>
+            <p class="text-sm text-gray-600 mt-1">Please wait</p>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="min-h-screen flex flex-col">
+        <!-- Top Navigation -->
+        <nav class="bg-white shadow-lg sticky top-0 z-40">
+            <div class="container mx-auto px-4">
+                <div class="flex justify-between items-center py-4">
+                    <!-- Logo -->
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-gradient-to-r from-blue-500 to-purple-600 p-2 rounded-xl">
+                            <i class="fas fa-book text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-gray-900">LifeLog</h1>
+                            <p class="text-xs text-gray-500 hidden md:block">Daily Activity Tracker</p>
+                        </div>
+                    </div>
+
+                    <!-- Main Navigation Tabs -->
+                    <div class="hidden md:flex items-center space-x-8">
+                        <button data-tab="dashboard" class="nav-tab py-2 px-1 text-gray-600 active">
+                            <i class="fas fa-home mr-2"></i>Dashboard
+                        </button>
+                        <button data-tab="activities" class="nav-tab py-2 px-1 text-gray-600">
+                            <i class="fas fa-history mr-2"></i>Activities
+                        </button>
+                        <button data-tab="analytics" class="nav-tab py-2 px-1 text-gray-600">
+                            <i class="fas fa-chart-bar mr-2"></i>Analytics
+                        </button>
+                        <button data-tab="profile" class="nav-tab py-2 px-1 text-gray-600">
+                            <i class="fas fa-user mr-2"></i>Profile
+                        </button>
+                    </div>
+
+                    <!-- User Menu & Actions -->
+                    <div class="flex items-center space-x-4">
+                        <!-- Theme Toggle -->
+                        <button id="themeToggle" class="p-2 hover:bg-gray-100 rounded-lg relative group">
+                            <i class="fas fa-moon text-gray-600"></i>
+                            <span
+                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                                Toggle Theme
+                            </span>
+                        </button>
+
+                        <!-- User Dropdown -->
+                        <div class="relative group">
+                            <button class="flex items-center space-x-3 p-2 hover:bg-gray-100 rounded-lg">
+                                <div
+                                    class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                                    <span id="userInitial">U</span>
+                                </div>
+                                <div class="text-left hidden md:block">
+                                    <p id="userName" class="text-sm font-medium text-gray-900">Loading...</p>
+                                    <p class="text-xs text-gray-500">Online</p>
+                                </div>
+                                <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                            </button>
+
+                            <!-- Dropdown Menu -->
+                            <div
+                                class="absolute right-0 mt-2 w-48 bg-white shadow-xl rounded-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                                <div class="p-2">
+                                    <div class="px-3 py-2 border-b border-gray-100">
+                                        <p class="text-sm font-medium text-gray-900" id="dropdownUserName">Loading...
+                                        </p>
+                                        <p class="text-xs text-gray-500 truncate" id="dropdownUserEmail">Loading...</p>
+                                    </div>
+                                    <div class="py-1">
+                                        <a href="#" data-tab="profile"
+                                            class="flex items-center space-x-2 px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+                                            <i class="fas fa-user text-gray-400"></i>
+                                            <span>Profile</span>
+                                        </a>
+                                        <a href="#" data-tab="settings"
+                                            class="flex items-center space-x-2 px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+                                            <i class="fas fa-cog text-gray-400"></i>
+                                            <span>Settings</span>
+                                        </a>
+                                        <div class="border-t border-gray-100 mt-1 pt-1">
+                                            <button id="logoutBtn"
+                                                class="w-full flex items-center justify-center space-x-2 px-3 py-2 text-red-600 hover:bg-red-50 rounded-md">
+                                                <i class="fas fa-sign-out-alt"></i>
+                                                <span>Logout</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mobile Menu Toggle -->
+                        <button id="mobileMenuToggle" class="md:hidden p-2 hover:bg-gray-100 rounded-lg">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile Navigation -->
+                <div id="mobileNav" class="md:hidden border-t border-gray-200 py-2 hidden">
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <button data-tab="dashboard"
+                            class="nav-tab flex items-center px-3 py-2 text-sm text-gray-600 active">
+                            <i class="fas fa-home mr-2"></i>Dashboard
+                        </button>
+                        <button data-tab="activities" class="nav-tab flex items-center px-3 py-2 text-sm text-gray-600">
+                            <i class="fas fa-history mr-2"></i>Activities
+                        </button>
+                        <button data-tab="analytics" class="nav-tab flex items-center px-3 py-2 text-sm text-gray-600">
+                            <i class="fas fa-chart-bar mr-2"></i>Analytics
+                        </button>
+                        <button data-tab="profile" class="nav-tab flex items-center px-3 py-2 text-sm text-gray-600">
+                            <i class="fas fa-user mr-2"></i>Profile
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-1 container mx-auto px-4 py-6">
+            <!-- DASHBOARD TAB -->
+            <div id="dashboard-tab" class="tab-content active">
+                <!-- Welcome Header -->
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">Welcome back, <span id="userFirstName">User</span>! 👋
+                    </h1>
+                    <p class="text-gray-600" id="currentDate">Loading date...</p>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Total Activities Today -->
+                    <div class="card-hover bg-white rounded-xl shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">Today's Activities</p>
+                                <p id="totalActivities" class="text-3xl font-bold mt-2">0</p>
+                                <p class="text-xs text-gray-500 mt-1">Total logged</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-tasks text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mood Today -->
+                    <div class="card-hover bg-white rounded-xl shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">Today's Mood</p>
+                                <p id="dominantMood" class="text-3xl font-bold mt-2">-</p>
+                                <p class="text-xs text-gray-500 mt-1">Most frequent</p>
+                            </div>
+                            <div class="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-smile text-yellow-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Average Energy -->
+                    <div class="card-hover bg-white rounded-xl shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">Avg. Energy</p>
+                                <p id="averageEnergy" class="text-3xl font-bold mt-2">0</p>
+                                <p class="text-xs text-gray-500 mt-1">Out of 5</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-bolt text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex items-center space-x-2">
+                                <div class="flex-1 bg-gray-200 rounded-full h-2">
+                                    <div id="energyBar" class="bg-green-500 h-2 rounded-full" style="width: 0%"></div>
+                                </div>
+                                <span id="energyText" class="text-xs text-gray-600">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Productivity Score -->
+                    <div class="card-hover bg-white rounded-xl shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">Productivity</p>
+                                <p id="productivityScore" class="text-3xl font-bold mt-2">0%</p>
+                                <p class="text-xs text-gray-500 mt-1">Today's score</p>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex items-center space-x-2">
+                                <div class="flex-1 bg-gray-200 rounded-full h-2">
+                                    <div id="productivityBar" class="bg-purple-500 h-2 rounded-full" style="width: 0%">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two Column Layout -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Left Column (2/3) -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Quick Add Activity -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-6">➕ Add New Activity</h2>
+                            <form id="activityForm">
+                                <div class="space-y-6">
+                                    <!-- Title -->
+                                    <div>
+                                        <label class="block text-gray-700 mb-2 font-medium">
+                                            Activity Title *
+                                        </label>
+                                        <input type="text" id="activityTitle"
+                                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                            placeholder="What did you do today?" required>
+                                    </div>
+
+                                    <!-- Category & Mood Row -->
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <!-- Category -->
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">Category *</label>
+                                            <select id="activityCategory"
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                                <option value="belajar">📚 Study</option>
+                                                <option value="kerja">💼 Work</option>
+                                                <option value="olahraga">🏃 Exercise</option>
+                                                <option value="santai">😌 Relax</option>
+                                                <option value="lainnya">🔮 Other</option>
+                                            </select>
+                                        </div>
+
+                                        <!-- Mood -->
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">Mood *</label>
+                                            <select id="activityMood"
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                                <option value="senang">😄 Happy</option>
+                                                <option value="netral" selected>😐 Neutral</option>
+                                                <option value="capek">😴 Tired</option>
+                                                <option value="sedih">😔 Sad</option>
+                                                <option value="stres">😡 Stressed</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- Energy & Duration Row -->
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <!-- Energy -->
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">
+                                                Energy Level (1-5) *
+                                            </label>
+                                            <div class="flex space-x-3" id="energyButtons">
+                                                <button type="button" data-energy="1"
+                                                    class="energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">1</button>
+                                                <button type="button" data-energy="2"
+                                                    class="energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">2</button>
+                                                <button type="button" data-energy="3"
+                                                    class="energy-btn active w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg bg-green-500 text-white transition">3</button>
+                                                <button type="button" data-energy="4"
+                                                    class="energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">4</button>
+                                                <button type="button" data-energy="5"
+                                                    class="energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">5</button>
+                                            </div>
+                                            <div class="flex justify-between text-xs text-gray-500 mt-2">
+                                                <span>Exhausted</span>
+                                                <span>Very Energetic</span>
+                                            </div>
+                                            <input type="hidden" id="activityEnergy" value="3" required>
+                                        </div>
+
+                                        <!-- Duration (Optional) -->
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">
+                                                Duration (Optional)
+                                            </label>
+                                            <input type="number" id="activityDuration" min="1" max="24"
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                placeholder="Hours">
+                                        </div>
+                                    </div>
+
+                                    <!-- Note -->
+                                    <div>
+                                        <label class="block text-gray-700 mb-2 font-medium">
+                                            Notes (Optional)
+                                        </label>
+                                        <textarea id="activityNote" rows="3"
+                                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                            placeholder="Add any additional details..."></textarea>
+                                    </div>
+
+                                    <!-- Submit Button -->
+                                    <div>
+                                        <button type="submit"
+                                            class="w-full px-6 py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-medium rounded-xl hover:shadow-xl transition-all flex items-center justify-center space-x-3">
+                                            <i class="fas fa-plus"></i>
+                                            <span>Add Activity</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Today's Activities -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-xl font-bold text-gray-900">📝 Today's Activities</h2>
+                                <button id="refreshActivities"
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition flex items-center space-x-2">
+                                    <i class="fas fa-redo"></i>
+                                    <span>Refresh</span>
+                                </button>
+                            </div>
+
+                            <div id="activitiesList" class="space-y-4">
+                                <!-- Activities will be loaded here -->
+                                <div class="text-center py-12 text-gray-500">
+                                    <div
+                                        class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <i class="fas fa-clipboard-list text-3xl text-gray-400"></i>
+                                    </div>
+                                    <h3 class="text-lg font-medium mb-2">No activities yet</h3>
+                                    <p class="text-gray-500">Add your first activity above to get started!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column (1/3) -->
+                    <div class="space-y-6">
+                        <!-- Weekly Mood Chart -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-6">📊 Weekly Mood Chart</h2>
+                            <div class="h-64">
+                                <canvas id="moodChart"></canvas>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-gray-100">
+                                <p class="text-sm text-gray-600">Average mood this week: <span id="weeklyAvgMood"
+                                        class="font-bold text-blue-600">-</span></p>
+                            </div>
+                        </div>
+
+                        <!-- Quick Stats -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-6">📈 Quick Stats</h2>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                                    <span class="text-gray-600">This Week</span>
+                                    <span id="weeklyActivities" class="font-bold">0 activities</span>
+                                </div>
+                                <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                                    <span class="text-gray-600">This Month</span>
+                                    <span id="monthlyActivities" class="font-bold">0 activities</span>
+                                </div>
+                                <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                                    <span class="text-gray-600">Avg. Daily Energy</span>
+                                    <span id="avgDailyEnergy" class="font-bold">0/5</span>
+                                </div>
+                                <div class="flex justify-between items-center py-2">
+                                    <span class="text-gray-600">Productive Days</span>
+                                    <span id="productiveDays" class="font-bold">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category Distribution -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-6">🎯 Activity Distribution</h2>
+                            <div class="h-48">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-gray-100 text-center">
+                                <p class="text-sm text-gray-600">Most active: <span id="topCategory"
+                                        class="font-bold text-purple-600">-</span></p>
+                            </div>
+                        </div>
+
+                        <!-- Daily Tip -->
+                        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl shadow p-6">
+                            <div class="flex items-center space-x-3 mb-4">
+                                <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-lightbulb text-white"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-gray-900">💡 Daily Tip</h3>
+                            </div>
+                            <div id="dailyTip" class="text-blue-800">
+                                <p class="mb-3">Consistent tracking helps identify patterns. Try to log activities at
+                                    the same time each day.</p>
+                                <div class="text-xs text-blue-600">
+                                    <i class="fas fa-clock mr-1"></i>
+                                    Best time: After each major activity
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTIVITIES HISTORY TAB -->
+            <div id="activities-tab" class="tab-content">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">📋 Activity History</h1>
+                    <p class="text-gray-600">View all your logged activities</p>
+                </div>
+
+                <!-- Filters -->
+                <div class="bg-white rounded-xl shadow p-6 mb-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4">Filter Activities</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-gray-700 mb-2 text-sm">Date From</label>
+                            <input type="date" id="filterDateFrom"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2 text-sm">Date To</label>
+                            <input type="date" id="filterDateTo"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2 text-sm">Category</label>
+                            <select id="filterCategory" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="">All Categories</option>
+                                <option value="belajar">Study</option>
+                                <option value="kerja">Work</option>
+                                <option value="olahraga">Exercise</option>
+                                <option value="santai">Relax</option>
+                                <option value="lainnya">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2 text-sm">Mood</label>
+                            <select id="filterMood" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="">All Moods</option>
+                                <option value="senang">Happy</option>
+                                <option value="netral">Neutral</option>
+                                <option value="capek">Tired</option>
+                                <option value="sedih">Sad</option>
+                                <option value="stres">Stressed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-4">
+                        <button id="clearFilters"
+                            class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                            Clear
+                        </button>
+                        <button id="applyFilters" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+                            Apply Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Activities Table -->
+                <div class="bg-white rounded-xl shadow overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Activity</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Category</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Mood</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Energy</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Date</th>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activitiesTableBody" class="bg-white divide-y divide-gray-200">
+                                <!-- Activities will be loaded here -->
+                                <tr>
+                                    <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                                        <i class="fas fa-clipboard-list text-4xl mb-3 text-gray-400"></i>
+                                        <p>No activities found</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                        <div class="text-sm text-gray-700">
+                            Showing <span id="paginationFrom">0</span> to <span id="paginationTo">0</span> of <span
+                                id="paginationTotal">0</span> activities
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="prevPage"
+                                class="px-3 py-1 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <button id="nextPage"
+                                class="px-3 py-1 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled>
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ANALYTICS TAB -->
+            <div id="analytics-tab" class="tab-content">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">📊 Analytics & Insights</h1>
+                    <p class="text-gray-600">Visualize your activity patterns and trends</p>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Monthly Activity Trend -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6">📈 Monthly Activity Trend</h2>
+                        <div class="h-64">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Mood Distribution -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6">😊 Mood Distribution</h2>
+                        <div class="h-64">
+                            <canvas id="moodDistributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insights Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Peak Hours -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-4">⏰ Peak Activity Hours</h2>
+                        <div id="peakHours" class="text-center py-8">
+                            <div class="loading-spinner mx-auto"></div>
+                        </div>
+                    </div>
+
+                    <!-- Most Productive Day -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-4">🚀 Most Productive Day</h2>
+                        <div id="productiveDay" class="text-center py-8">
+                            <div class="loading-spinner mx-auto"></div>
+                        </div>
+                    </div>
+
+                    <!-- Weekly Summary -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-4">📅 This Week Summary</h2>
+                        <div id="weeklySummary" class="text-center py-8">
+                            <div class="loading-spinner mx-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROFILE TAB -->
+            <div id="profile-tab" class="tab-content">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">👤 Your Profile</h1>
+                    <p class="text-gray-600">Manage your account information</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Profile Info -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-xl shadow p-6 mb-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-6">Personal Information</h2>
+                            <form id="profileForm">
+                                <div class="space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">Full Name *</label>
+                                            <input type="text" id="profileName"
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">Email *</label>
+                                            <input type="email" id="profileEmail"
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                required>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-gray-700 mb-2 font-medium">Bio</label>
+                                        <textarea id="profileBio" rows="3"
+                                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                            placeholder="Tell us about yourself..."></textarea>
+                                    </div>
+
+                                    <div>
+                                        <button type="submit"
+                                            class="px-6 py-3 bg-blue-500 text-white font-medium rounded-lg hover:bg-blue-600 transition">
+                                            Update Profile
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Change Password -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-6">Change Password</h2>
+                            <form id="passwordForm">
+                                <div class="space-y-6">
+                                    <div>
+                                        <label class="block text-gray-700 mb-2 font-medium">Current Password *</label>
+                                        <input type="password" id="currentPassword"
+                                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                            required>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">New Password *</label>
+                                            <input type="password" id="newPassword"
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-gray-700 mb-2 font-medium">Confirm New Password
+                                                *</label>
+                                            <input type="password" id="confirmPassword"
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                required>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <button type="submit"
+                                            class="px-6 py-3 bg-green-500 text-white font-medium rounded-lg hover:bg-green-600 transition">
+                                            Change Password
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Profile Sidebar -->
+                    <div class="space-y-6">
+                        <!-- Profile Card -->
+                        <div class="bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl shadow p-6 text-white">
+                            <div class="flex flex-col items-center">
+                                <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mb-4">
+                                    <span id="profileInitial" class="text-3xl font-bold">U</span>
+                                </div>
+                                <h3 id="profileDisplayName" class="text-2xl font-bold mb-2">Loading...</h3>
+                                <p id="profileDisplayEmail" class="text-blue-100 mb-4">Loading...</p>
+                                <div class="text-center">
+                                    <p class="text-sm opacity-90">Member since</p>
+                                    <p id="profileMemberSince" class="font-bold">2024</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stats Card -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">📊 Your Stats</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Total Activities</span>
+                                    <span id="profileTotalActivities" class="font-bold">0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Days Tracked</span>
+                                    <span id="profileDaysTracked" class="font-bold">0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Avg. Daily Activities</span>
+                                    <span id="profileAvgDaily" class="font-bold">0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Current Streak</span>
+                                    <span id="profileStreak" class="font-bold text-green-600">0 days</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Account Actions -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">⚙️ Account</h3>
+                            <div class="space-y-3">
+                                <button id="exportData"
+                                    class="w-full text-left px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                                    <i class="fas fa-download mr-2 text-gray-400"></i>
+                                    Export My Data
+                                </button>
+                                <button id="deleteAccount"
+                                    class="w-full text-left px-4 py-3 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
+                                    <i class="fas fa-trash mr-2"></i>
+                                    Delete Account
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SETTINGS TAB -->
+            <div id="settings-tab" class="tab-content">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900">⚙️ Settings</h1>
+                    <p class="text-gray-600">Customize your LifeLog experience</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Appearance -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6">🎨 Appearance</h2>
+                        <div class="space-y-6">
+                            <div>
+                                <label class="flex items-center justify-between cursor-pointer">
+                                    <span class="text-gray-700">Dark Mode</span>
+                                    <div class="relative">
+                                        <input type="checkbox" id="darkModeToggle" class="sr-only">
+                                        <div class="block bg-gray-300 w-12 h-6 rounded-full"></div>
+                                        <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition">
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-700 mb-2">Default View</label>
+                                <select class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                    <option>Dashboard</option>
+                                    <option>Activities</option>
+                                    <option>Analytics</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-700 mb-2">Time Format</label>
+                                <div class="flex space-x-4">
+                                    <label class="flex items-center">
+                                        <input type="radio" name="timeFormat" value="12h" checked class="mr-2">
+                                        <span>12-hour</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="radio" name="timeFormat" value="24h" class="mr-2">
+                                        <span>24-hour</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notifications -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6">🔔 Notifications</h2>
+                        <div class="space-y-4">
+                            <label class="flex items-center">
+                                <input type="checkbox" checked class="mr-3 rounded text-blue-500">
+                                <span>Daily Reminders</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" checked class="mr-3 rounded text-blue-500">
+                                <span>Weekly Reports</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 rounded text-blue-500">
+                                <span>Activity Insights</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" checked class="mr-3 rounded text-blue-500">
+                                <span>Productivity Tips</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Data & Privacy -->
+                    <div class="bg-white rounded-xl shadow p-6 lg:col-span-2">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6">🔒 Data & Privacy</h2>
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-gray-700 mb-2">Auto-delete old activities</label>
+                                <select class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                    <option>Never</option>
+                                    <option>After 30 days</option>
+                                    <option>After 90 days</option>
+                                    <option>After 1 year</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <button
+                                    class="px-4 py-3 border border-blue-300 text-blue-600 rounded-lg hover:bg-blue-50 transition">
+                                    <i class="fas fa-eye mr-2"></i>
+                                    View Privacy Policy
+                                </button>
+                                <button
+                                    class="px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition">
+                                    <i class="fas fa-file-alt mr-2"></i>
+                                    Terms of Service
+                                </button>
+                                <button id="clearAllData"
+                                    class="px-4 py-3 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition">
+                                    <i class="fas fa-trash mr-2"></i>
+                                    Clear All Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-gray-200 mt-12">
+            <div class="container mx-auto px-4 py-6">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div class="mb-4 md:mb-0">
+                        <div class="flex items-center space-x-2">
+                            <div class="bg-gradient-to-r from-blue-500 to-purple-600 p-1 rounded-lg">
+                                <i class="fas fa-book text-white text-sm"></i>
+                            </div>
+                            <span class="font-bold text-gray-900">LifeLog</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Track your daily journey</p>
+                    </div>
+                    <div class="text-sm text-gray-600">
+                        © 2024 LifeLog. Made with ❤️
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast"
+        class="fixed bottom-6 right-6 bg-green-500 text-white px-6 py-4 rounded-xl shadow-2xl hidden transform translate-y-full transition-transform duration-300 z-50 max-w-sm">
+        <div class="flex items-center space-x-3">
+            <i class="fas fa-check-circle text-xl"></i>
+            <div>
+                <p id="toastMessage" class="font-medium">Success!</p>
+                <p id="toastSubMessage" class="text-sm opacity-90"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Activity Modal -->
+    <div id="editActivityModal"
+        class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div
+            class="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto modal-content modal-enter">
+            <div class="p-6">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold text-gray-900">✏️ Edit Activity</h3>
+                    <button id="closeEditModal" class="p-2 hover:bg-gray-100 rounded-lg">
+                        <i class="fas fa-times text-gray-500"></i>
+                    </button>
+                </div>
+
+                <!-- Edit Form -->
+                <form id="editActivityForm">
+                    <input type="hidden" id="editActivityId">
+
+                    <div class="space-y-6">
+                        <!-- Title -->
+                        <div>
+                            <label class="block text-gray-700 mb-2 font-medium">
+                                Activity Title *
+                            </label>
+                            <input type="text" id="editActivityTitle"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                placeholder="What did you do?" required>
+                        </div>
+
+                        <!-- Category & Mood Row -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Category -->
+                            <div>
+                                <label class="block text-gray-700 mb-2 font-medium">Category *</label>
+                                <select id="editActivityCategory"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                    <option value="belajar">📚 Study</option>
+                                    <option value="kerja">💼 Work</option>
+                                    <option value="olahraga">🏃 Exercise</option>
+                                    <option value="santai">😌 Relax</option>
+                                    <option value="lainnya">🔮 Other</option>
+                                </select>
+                            </div>
+
+                            <!-- Mood -->
+                            <div>
+                                <label class="block text-gray-700 mb-2 font-medium">Mood *</label>
+                                <select id="editActivityMood"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                    <option value="senang">😄 Happy</option>
+                                    <option value="netral">😐 Neutral</option>
+                                    <option value="capek">😴 Tired</option>
+                                    <option value="sedih">😔 Sad</option>
+                                    <option value="stres">😡 Stressed</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Energy -->
+                        <div>
+                            <label class="block text-gray-700 mb-2 font-medium">
+                                Energy Level (1-5) *
+                            </label>
+                            <div class="flex space-x-3" id="editEnergyButtons">
+                                <button type="button" data-energy="1"
+                                    class="edit-energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">1</button>
+                                <button type="button" data-energy="2"
+                                    class="edit-energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">2</button>
+                                <button type="button" data-energy="3"
+                                    class="edit-energy-btn active w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg bg-green-500 text-white transition">3</button>
+                                <button type="button" data-energy="4"
+                                    class="edit-energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">4</button>
+                                <button type="button" data-energy="5"
+                                    class="edit-energy-btn w-12 h-12 flex items-center justify-center border border-gray-300 rounded-lg hover:border-green-300 transition">5</button>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-500 mt-2">
+                                <span>Exhausted</span>
+                                <span>Very Energetic</span>
+                            </div>
+                            <input type="hidden" id="editActivityEnergy" value="3" required>
+                        </div>
+
+                        <!-- Date -->
+                        <div>
+                            <label class="block text-gray-700 mb-2 font-medium">
+                                Date *
+                            </label>
+                            <input type="date" id="editActivityDate"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                required>
+                        </div>
+
+                        <!-- Note -->
+                        <div>
+                            <label class="block text-gray-700 mb-2 font-medium">
+                                Notes
+                            </label>
+                            <textarea id="editActivityNote" rows="3"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                placeholder="Add any additional details..."></textarea>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex space-x-3 pt-4 border-t border-gray-200">
+                            <button type="button" id="cancelEdit"
+                                class="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition">
+                                Cancel
+                            </button>
+                            <button type="submit"
+                                class="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-medium rounded-lg hover:shadow-lg transition-all">
+                                Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Files -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/theme.js"></script>
+</body>
+
+</html>

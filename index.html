@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeLog - Track Your Daily Journey</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#8b5cf6',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white/90 backdrop-blur-sm shadow-sm fixed w-full z-50">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="bg-gradient-to-r from-blue-500 to-purple-600 p-2 rounded-xl">
+                        <i class="fas fa-book text-white text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">LifeLog</h1>
+                        <p class="text-xs text-gray-500">Track Your Daily Journey</p>
+                    </div>
+                </div>
+                
+                <!-- Navigation Links -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-gray-700 hover:text-blue-600 font-medium">Features</a>
+                    <a href="#how-it-works" class="text-gray-700 hover:text-blue-600 font-medium">How It Works</a>
+                    <a href="#about" class="text-gray-700 hover:text-blue-600 font-medium">About</a>
+                </div>
+                
+                <!-- Auth Buttons -->
+                <div class="flex items-center space-x-4">
+                    <a href="login.html" class="px-6 py-2 text-blue-600 hover:bg-blue-50 rounded-full font-medium transition">
+                        Sign In
+                    </a>
+                    <a href="register.html" class="px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full font-medium hover:shadow-lg transition-all">
+                        Get Started
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 px-6">
+        <div class="container mx-auto max-w-6xl">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <!-- Left Column - Text -->
+                <div>
+                    <span class="inline-block px-4 py-1 bg-blue-100 text-blue-600 rounded-full text-sm font-medium mb-4">
+                        ✨ Your Personal Life Tracker
+                    </span>
+                    <h1 class="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
+                        Track Your
+                        <span class="gradient-text">Daily Activities</span>
+                        & Mood
+                    </h1>
+                    <p class="text-xl text-gray-600 mb-8 leading-relaxed">
+                        LifeLog helps you understand your daily patterns, track your energy levels, 
+                        and improve your productivity with simple, beautiful tracking.
+                    </p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4 mb-12">
+                        <a href="register.html" 
+                           class="px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white text-lg font-medium rounded-xl hover:shadow-2xl transition-all flex items-center justify-center space-x-3">
+                            <span>Start Tracking for Free</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                        <a href="#features" 
+                           class="px-8 py-4 bg-white text-gray-700 text-lg font-medium rounded-xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all flex items-center justify-center space-x-3">
+                            <i class="fas fa-play-circle text-blue-500"></i>
+                            <span>See How It Works</span>
+                        </a>
+                    </div>
+                    
+                    <!-- Stats -->
+                    <div class="grid grid-cols-3 gap-6">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-blue-600">1K+</div>
+                            <div class="text-gray-600">Happy Users</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-purple-600">50K+</div>
+                            <div class="text-gray-600">Activities Logged</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-600">99%</div>
+                            <div class="text-gray-600">Satisfaction</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Column - Illustration -->
+                <div class="relative">
+                    <div class="relative z-10">
+                        <div class="bg-gradient-to-br from-blue-50 to-purple-50 rounded-3xl p-8 shadow-2xl">
+                            <!-- Mock Dashboard -->
+                            <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="font-bold text-lg">Today's Summary</h3>
+                                    <span class="text-sm text-gray-500">📅 Today</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-4 mb-4">
+                                    <div class="text-center p-3 bg-blue-50 rounded-xl">
+                                        <div class="text-2xl font-bold text-blue-600">8</div>
+                                        <div class="text-sm text-gray-600">Activities</div>
+                                    </div>
+                                    <div class="text-center p-3 bg-green-50 rounded-xl">
+                                        <div class="text-2xl font-bold text-green-600">😊</div>
+                                        <div class="text-sm text-gray-600">Happy</div>
+                                    </div>
+                                    <div class="text-center p-3 bg-yellow-50 rounded-xl">
+                                        <div class="text-2xl font-bold text-yellow-600">4.2</div>
+                                        <div class="text-sm text-gray-600">Energy</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Activity Example -->
+                            <div class="space-y-4">
+                                <div class="flex items-center p-4 bg-white rounded-xl shadow">
+                                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                                        <i class="fas fa-book text-purple-600"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-medium">Studied Node.js</h4>
+                                        <p class="text-sm text-gray-500">😊 Happy • 4/5 Energy</p>
+                                    </div>
+                                    <span class="text-gray-400 text-sm">2h ago</span>
+                                </div>
+                                
+                                <div class="flex items-center p-4 bg-white rounded-xl shadow">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                                        <i class="fas fa-running text-blue-600"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-medium">Morning Jogging</h4>
+                                        <p class="text-sm text-gray-500">😄 Excited • 5/5 Energy</p>
+                                    </div>
+                                    <span class="text-gray-400 text-sm">4h ago</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Floating Elements -->
+                    <div class="absolute -top-6 -right-6 w-24 h-24 bg-blue-200 rounded-full opacity-50 animate-pulse-slow"></div>
+                    <div class="absolute -bottom-6 -left-6 w-32 h-32 bg-purple-200 rounded-full opacity-50 animate-float"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-white">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="text-center mb-16">
+                <span class="inline-block px-4 py-1 bg-green-100 text-green-600 rounded-full text-sm font-medium mb-4">
+                    ✨ FEATURES
+                </span>
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">Everything You Need to Track Your Life</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Simple yet powerful features to help you understand your daily patterns
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="card-hover bg-gradient-to-br from-blue-50 to-white p-8 rounded-2xl border border-blue-100">
+                    <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-tasks text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-3">Activity Tracking</h3>
+                    <p class="text-gray-600 mb-6">
+                        Log daily activities with categories, mood, and energy levels. Understand where your time goes.
+                    </p>
+                    <ul class="space-y-2">
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Multiple categories
+                        </li>
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Mood tracking
+                        </li>
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Energy levels
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="card-hover bg-gradient-to-br from-purple-50 to-white p-8 rounded-2xl border border-purple-100">
+                    <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-chart-bar text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-3">Visual Analytics</h3>
+                    <p class="text-gray-600 mb-6">
+                        Beautiful charts and graphs to visualize your mood trends and productivity patterns.
+                    </p>
+                    <ul class="space-y-2">
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Weekly mood charts
+                        </li>
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Energy trends
+                        </li>
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Activity breakdown
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="card-hover bg-gradient-to-br from-green-50 to-white p-8 rounded-2xl border border-green-100">
+                    <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-green-600 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-mobile-alt text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-3">Mobile Friendly</h3>
+                    <p class="text-gray-600 mb-6">
+                        Access your logs anywhere, anytime. Fully responsive design works on all devices.
+                    </p>
+                    <ul class="space-y-2">
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Responsive design
+                        </li>
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Fast loading
+                        </li>
+                        <li class="flex items-center text-gray-700">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Dark mode
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="py-20 bg-gradient-to-b from-white to-gray-50">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="text-center mb-16">
+                <span class="inline-block px-4 py-1 bg-orange-100 text-orange-600 rounded-full text-sm font-medium mb-4">
+                    🚀 HOW IT WORKS
+                </span>
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">Start Tracking in 3 Simple Steps</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Get started with LifeLog in minutes
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+                <!-- Step 1 -->
+                <div class="relative">
+                    <div class="absolute -top-4 -left-4 w-12 h-12 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                        1
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 pt-12">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-4">Create Account</h3>
+                        <p class="text-gray-600 mb-6">
+                            Sign up for free in less than a minute. No credit card required.
+                        </p>
+                        <div class="text-blue-600">
+                            <i class="fas fa-user-plus text-3xl"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 2 -->
+                <div class="relative">
+                    <div class="absolute -top-4 -left-4 w-12 h-12 bg-gradient-to-r from-purple-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                        2
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 pt-12">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-4">Log Activities</h3>
+                        <p class="text-gray-600 mb-6">
+                            Add your daily activities, rate your mood, and track energy levels.
+                        </p>
+                        <div class="text-purple-600">
+                            <i class="fas fa-plus-circle text-3xl"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 3 -->
+                <div class="relative">
+                    <div class="absolute -top-4 -left-4 w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                        3
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 pt-12">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-4">See Insights</h3>
+                        <p class="text-gray-600 mb-6">
+                            View charts and analytics to understand your patterns and improve.
+                        </p>
+                        <div class="text-green-600">
+                            <i class="fas fa-chart-line text-3xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- CTA -->
+            <div class="text-center mt-16">
+                <a href="register.html" 
+                   class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white text-lg font-medium rounded-xl hover:shadow-2xl transition-all space-x-3">
+                    <span>Start Your Journey Now</span>
+                    <i class="fas fa-arrow-right animate-pulse"></i>
+                </a>
+                <p class="text-gray-500 mt-4">No credit card required • Free forever</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Brand -->
+                <div>
+                    <div class="flex items-center space-x-3 mb-6">
+                        <div class="bg-gradient-to-r from-blue-500 to-purple-600 p-2 rounded-xl">
+                            <i class="fas fa-book text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold">LifeLog</h2>
+                            <p class="text-gray-400 text-sm">Track Your Daily Journey</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-400 mb-6">
+                        Helping you understand your daily patterns and improve productivity.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-twitter text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-github text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-linkedin text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Links -->
+                <div>
+                    <h3 class="text-lg font-bold mb-6">Product</h3>
+                    <ul class="space-y-3">
+                        <li><a href="#features" class="text-gray-400 hover:text-white">Features</a></li>
+                        <li><a href="#how-it-works" class="text-gray-400 hover:text-white">How It Works</a></li>
+                        <li><a href="login.html" class="text-gray-400 hover:text-white">Login</a></li>
+                        <li><a href="register.html" class="text-gray-400 hover:text-white">Register</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Resources -->
+                <div>
+                    <h3 class="text-lg font-bold mb-6">Resources</h3>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-white">Documentation</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">API Reference</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Privacy Policy</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white">Terms of Service</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Contact -->
+                <div>
+                    <h3 class="text-lg font-bold mb-6">Contact</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-center space-x-3 text-gray-400">
+                            <i class="fas fa-envelope"></i>
+                            <span>support@lifelog.app</span>
+                        </li>
+                        <li class="flex items-center space-x-3 text-gray-400">
+                            <i class="fas fa-globe"></i>
+                            <span>lifelog.app</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 mt-12 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 LifeLog. All rights reserved. Made with ❤️ for better daily tracking.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="js/home.js"></script>
+</body>
+</html>
